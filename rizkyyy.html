@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toko Ani Teri Medan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        // =================================================================
+        // SALIN DAN TEMPELKAN KONFIGURASI FIREBASE ANDA DI BAWAH INI:
+        const firebaseConfig = {
+    apiKey: "AIzaSyBcNb1A9sEUzb77tqom2waCOKJ2_fuc9dw",
+    authDomain: "toko-ani-teri-medan.firebaseapp.com",
+    databaseURL: "https://toko-ani-teri-medan-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "toko-ani-teri-medan",
+    storageBucket: "toko-ani-teri-medan.firebasestorage.app",
+    messagingSenderId: "234049678170",
+    appId: "1:234049678170:web:1a5ea8babbc17bcadb2163",
+    measurementId: "G-EB7TB2C93F"
+};
+        // =================================================================
+
+        // Inisialisasi Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Ekspos fungsi ke window agar bisa diakses oleh tombol HTML biasa
+        window.dbRef = ref;
+        window.dbSet = set;
+        window.dbOnValue = onValue;
+        window.dbPush = push;
+        window.dbUpdate = update;
+        window.dbRemove = remove;
+        window.db = db;
+        
+        // Panggil init setelah Firebase siap
+        window.initDashboard();
+    </script>
+
+    <style>
+        body {
+            background-image: url('https://github.com/88xiaowu-dev/-xiaowurokok-/blob/main/sseee.jpeg?raw=true'); 
+            background-size: cover; 
+            background-attachment: fixed; 
+            background-position: center; 
+            background-repeat: no-repeat; 
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-800 antialiased">
+
+    <header class="bg-[#0b1d3a]/95 text-white px-6 py-4 flex justify-between items-center shadow-md sticky top-0 z-50 backdrop-blur-md">
+        <div class="flex items-center space-x-2">
+            <span class="text-blue-400 text-xl">🐟</span>
+            <div>
+                <h1 class="font-bold text-lg tracking-wide uppercase">Toko Ani Teri Medan</h1>
+                <p class="text-xs text-cyan-400 font-medium">KUALITAS PREMIUM & TERPERCAYA</p>
+            </div>
+        </div>
+        <div>
+            <button onclick="toggleCartModal(true)" class="bg-[#38bdf8] text-[#0b1d3a] font-semibold px-5 py-2 rounded-full text-sm hover:bg-sky-400 transition flex items-center gap-2 shadow-sm">
+                <span>🛒</span> Keranjang (<span id="cart-count">0</span>)
+            </button>
+        </div>
+    </header>
+
+    <div id="cart-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white/95 max-w-2xl w-full rounded-2xl shadow-2xl border border-white/20 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="bg-[#0b1d3a] text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg flex items-center gap-2">🛒 Keranjang Belanja Rinci per Customer</h3>
+                <button onclick="toggleCartModal(false)" class="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto flex-1 space-y-4" id="cart-cards-container"></div>
+            <div id="cart-empty-msg" class="text-center py-12 text-gray-400 font-medium hidden">Keranjang kosong. Silakan pilih produk di katalog!</div>
+
+            <div class="bg-gray-50 px-6 py-4 flex justify-between items-center border-t border-gray-100">
+                <div>
+                    <p class="text-xs text-gray-500 font-medium">Grand Total Semua Belanjaan:</p>
+                    <p id="cart-grand-total" class="text-lg font-extrabold text-blue-950">Rp 0</p>
+                </div>
+                <div>
+                    <button onclick="toggleCartModal(false)" class="px-5 py-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xs transition uppercase tracking-wider">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 relative z-10 grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
+        <div class="bg-black/30 backdrop-blur-md p-3 rounded-2xl border border-white/10 shadow-lg flex flex-row md:flex-col space-y-0 md:space-y-3 space-x-2 md:space-x-0 w-full md:sticky md:top-24">
+            <button id="btn-home" onclick="switchTab('home')" class="flex-1 md:w-full py-3 px-3 rounded-xl text-xs md:text-sm font-bold tracking-wide uppercase transition-all duration-300 bg-[#38bdf8] text-[#0b1d3a] shadow-md text-center">🏠 Dashboard</button>
+            <button id="btn-pembeli" onclick="switchTab('pembeli')" class="flex-1 md:w-full py-3 px-3 rounded-xl text-xs md:text-sm font-bold tracking-wide uppercase transition-all duration-300 text-white hover:bg-white/10 text-center">🛍️ Katalog</button>
+            <button id="btn-pembayaran" onclick="switchTab('pembayaran')" class="flex-1 md:w-full py-3 px-3 rounded-xl text-xs md:text-sm font-bold tracking-wide uppercase transition-all duration-300 text-white hover:bg-white/10 text-center">💳 Pembayaran</button>
+            <button id="btn-admin" onclick="switchTab('admin')" class="flex-1 md:w-full py-3 px-3 rounded-xl text-xs md:text-sm font-bold tracking-wide uppercase transition-all duration-300 text-white hover:bg-white/10 text-center">⚙️ Panel Admin</button>
+        </div>
+
+        <div class="col-span-1 md:col-span-3 w-full space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-sm border border-white/40 flex flex-col justify-between">
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">📦 Total Produk Aktif</p>
+                    <p id="stat-total-products" class="text-2xl font-black text-blue-950 mt-1">0 Varian</p>
+                </div>
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-sm border border-white/40 flex flex-col justify-between">
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">🧮 Total Stok Tersedia</p>
+                    <p id="stat-total-stock" class="text-2xl font-black text-emerald-600 mt-1">0 Pcs</p>
+                </div>
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-sm border border-white/40 flex flex-col justify-between">
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wider">⏳ Antrean Keranjang</p>
+                    <p id="stat-total-queue" class="text-2xl font-black text-amber-600 mt-1">0 Pesanan</p>
+                </div>
+            </div>
+
+            <section id="page-home" class="block transition-all duration-500"></section>
+
+            <section id="page-pembeli" class="hidden transition-all duration-500 space-y-6">
+                <div class="bg-white/90 backdrop-blur-md p-4 rounded-xl border border-white/40 shadow-sm flex flex-col sm:flex-row gap-3 justify-between items-center">
+                    <div class="w-full sm:max-w-xs relative">
+                        <input type="text" id="search-input" onkeyup="filterProducts()" placeholder="🔍 Cari nama barang (misal: Cumi)..." class="w-full bg-white border border-gray-200 rounded-lg p-2 text-xs focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <div class="w-full sm:w-auto flex items-center gap-2">
+                        <label class="text-xs font-semibold text-gray-600 whitespace-nowrap">Urutan Harga:</label>
+                        <select id="sort-select" onchange="sortProducts()" class="bg-white border border-gray-200 rounded-lg p-2 text-xs text-gray-700">
+                            <option value="default">Bawaan</option>
+                            <option value="low-high">Termurah ke Termahal</option>
+                            <option value="high-low">Termahal ke Termurah</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="product-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
+
+            <section id="page-pembayaran" class="hidden transition-all duration-500">
+                <div class="max-w-2xl mx-auto bg-white/95 backdrop-blur-md p-6 rounded-2xl border border-white/40 shadow-lg">
+                    <div class="inline-flex items-center space-x-2 mb-6"><h2 class="text-xl font-bold text-blue-950">Informasi Metode Pembayaran</h2></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-[#f0f7ff] p-4 rounded-xl border border-blue-200">
+                            <span class="bg-blue-600 text-white font-extrabold px-3 py-1 rounded text-xs tracking-wider">BCA</span>
+                            <p class="text-gray-900 font-bold text-base mt-3">822-0453-291</p><p class="text-xs text-gray-500 mt-1">An. ANI</p>
+                        </div>
+                        <div class="bg-[#fffbeb] p-4 rounded-xl border border-amber-200">
+                            <span class="bg-yellow-500 text-blue-950 font-extrabold px-3 py-1 rounded text-xs tracking-wider">MANDIRI</span>
+                            <p class="text-gray-900 font-bold text-base mt-3">110-00-14523-882</p><p class="text-xs text-gray-500 mt-1">An. ANI</p>
+                        </div>
+                        <div class="col-span-1 sm:col-span-2 bg-[#f0fdf4] p-4 rounded-xl border border-emerald-200 flex gap-3">
+                            <div class="text-lg">💵</div>
+                            <div>
+                                <span class="bg-emerald-600 text-white font-extrabold px-3 py-1 rounded text-xs">TUNAI / COD</span>
+                                <p class="text-[11px] text-gray-600 mt-2">Bayar langsung di toko atau pas kurir delivery sampai.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-admin" class="hidden transition-all duration-500 space-y-6">
+                <div class="max-w-xl mx-auto bg-white/90 backdrop-blur-md p-6 rounded-2xl border border-white/40 shadow-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-lg font-bold text-blue-950">Panel Admin - Tambah Produk Baru</h2>
+                        <button onclick="logoutAdmin()" class="bg-red-100 text-red-600 text-xs font-semibold px-3 py-1.5 rounded-lg">🚪 Logout</button>
+                    </div>
+                    <form id="form-tambah-produk" onsubmit="addProduct(event)" class="space-y-4">
+                        <div><label class="block text-xs font-semibold text-gray-700 mb-1">Nama Barang:</label><input type="text" id="nama-produk" required class="w-full border rounded-lg p-2.5 text-sm"></div>
+                        <div><label class="block text-xs font-semibold text-gray-700 mb-1">URL Gambar:</label><input type="text" id="gambar-produk" required class="w-full border rounded-lg p-2.5 text-sm" placeholder="default"></div>
+                        <div><label class="block text-xs font-semibold text-gray-700 mb-1">Stok Awal:</label><input type="number" id="jumlah-produk" required min="1" class="w-full border rounded-lg p-2.5 text-sm"></div>
+                        <div><label class="block text-xs font-semibold text-gray-700 mb-1">Harga (Rp):</label><input type="number" id="harga-produk" required class="w-full border rounded-lg p-2.5 text-sm"></div>
+                        <button type="submit" class="w-full bg-emerald-600 text-white text-xs font-bold py-3 rounded-lg uppercase">Simpan ke Firebase Cloud</button>
+                    </form>
+                </div>
+
+                <div class="bg-white/90 backdrop-blur-md p-6 rounded-2xl border border-white/40 shadow-lg">
+                    <h2 class="text-base font-bold text-gray-900 mb-4">📋 Riwayat Transaksi Masuk Cloud</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs md:text-sm">
+                            <thead>
+                                <tr class="border-b text-gray-500 font-semibold uppercase">
+                                    <th class="pb-2">Waktu</th><th class="pb-2">Customer / Alamat</th><th class="pb-2">Produk</th><th class="pb-2 text-center">Qty</th><th class="pb-2 text-right">Nominal</th><th class="pb-2 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-transaction-body" class="divide-y text-gray-700"></tbody>
+                        </table>
+                    </div>
+                    <div id="trans-empty-msg" class="text-center py-6 text-gray-400 font-medium">Belum ada riwayat transaksi.</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        let isAdminLoggedIn = false;
+        let productList = [];
+        let cartArray = [];
+        let transactionHistory = [];
+
+        // Inisialisasi awal setelah halaman & library Firebase termuat sempurna
+        window.initDashboard = function() {
+            if (!window.db) return; // Menunggu modul SDK Firebase selesai loading di atas
+            
+            // 1. Hubungkan & Dengarkan perubahan tabel 'products' di Firebase secara live
+            window.dbOnValue(window.dbRef(window.db, 'products'), (snapshot) => {
+                const data = snapshot.val();
+                productList = [];
+                if (data) {
+                    // Konversi objek database Firebase menjadi array local
+                    for (let key in data) {
+                        productList.push({ firebaseId: key, ...data[key] });
+                    }
+                } else {
+                    // Masukkan produk standar jika database kosong pertama kali
+                    const defaultProducts = {
+                        "prod_1": { id: 1, name: "BABY CUMI Premium Super", img: "image_5d73f1.jpg", stock: 50, price: 150000 },
+                        "prod_2": { id: 2, name: "Teri Nasi Premium Super", img: "image_5c848a.jpg", stock: 35, price: 120000 }
+                    };
+                    window.dbSet(window.dbRef(window.db, 'products'), defaultProducts);
+                }
+                renderProducts(productList);
+                calculateMetrics();
+            });
+
+            // 2. Hubungkan & Dengarkan tabel 'cart'
+            window.dbOnValue(window.dbRef(window.db, 'cart'), (snapshot) => {
+                const data = snapshot.val();
+                cartArray = [];
+                if (data) {
+                    for (let key in data) { cartArray.push({ firebaseId: key, ...data[key] }); }
+                }
+                document.getElementById('cart-count').innerText = cartArray.length;
+                calculateMetrics();
+                if(!document.getElementById('cart-modal').classList.contains('hidden')) renderGroupedCart();
+            });
+
+            // 3. Hubungkan & Dengarkan tabel 'transactions'
+            window.dbOnValue(window.dbRef(window.db, 'transactions'), (snapshot) => {
+                const data = snapshot.val();
+                transactionHistory = [];
+                if (data) {
+                    for (let key in data) { transactionHistory.push({ firebaseId: key, ...data[key] }); }
+                }
+                renderAdminTransactions();
+            });
+        };
+
+        function calculateMetrics() {
+            document.getElementById('stat-total-products').innerText = productList.length + " Varian";
+            let totalStock = productList.reduce((acc, current) => acc + current.stock, 0);
+            document.getElementById('stat-total-stock').innerText = totalStock + " Pcs";
+            document.getElementById('stat-total-queue').innerText = cartArray.length + " Pesanan";
+        }
+
+        function renderProducts(data) {
+            const container = document.getElementById('product-container');
+            container.innerHTML = "";
+            data.forEach(product => {
+                const card = document.createElement('div');
+                card.className = "bg-white/90 backdrop-blur-md rounded-2xl shadow-md p-4 relative flex flex-col justify-between";
+                card.innerHTML = `
+                    <button onclick="deleteProduct('${product.firebaseId}')" class="absolute top-4 right-4 bg-white/80 text-red-500 text-xs px-2 py-1 rounded border">🗑️ Hapus</button>
+                    <div>
+                        <img src="${product.img}" onerror="this.src='image_5d73f1.jpg'" class="w-full h-48 object-cover rounded-xl mb-4">
+                        <h3 class="font-bold text-gray-900 text-base mb-1">${product.name}</h3>
+                        <p class="text-xs font-medium text-emerald-600 mb-4">Stok: ${product.stock} pcs</p>
+                    </div>
+                    <div>
+                        <p class="font-extrabold text-gray-900 mb-3">Rp ${product.price.toLocaleString('id-ID')}</p>
+                        <button onclick="addToCartDirect('${product.firebaseId}')" class="w-full bg-[#2e3b8a] text-white text-xs font-semibold py-2.5 rounded-lg hover:bg-blue-900 transition">Beli Sekarang</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addToCartDirect(firebaseId) {
+            const product = productList.find(p => p.firebaseId === firebaseId);
+            const buyerName = prompt("Masukkan Nama Pembeli / Customer:");
+            if (!buyerName || buyerName.trim() === "") return alert("Nama wajib diisi!");
+
+            const qtyInput = prompt(`Banyaknya ${product.name} (Stok Sisa: ${product.stock}):`, "1");
+            const qty = parseInt(qtyInput);
+            if (isNaN(qty) || qty <= 0 || qty > product.stock) return alert("Jumlah input tidak valid / stok kurang!");
+
+            // Push pesanan baru langsung ke server Firebase
+            const newCartRef = window.dbPush(window.dbRef(window.db, 'cart'));
+            window.dbSet(newCartRef, {
+                buyer: buyerName.trim().toUpperCase(),
+                product: product.name,
+                productFirebaseId: firebaseId,
+                qty: qty,
+                total: product.price * qty
+            });
+            alert("Pesanan masuk ke keranjang cloud!");
+        }
+
+        function toggleCartModal(show) {
+            const modal = document.getElementById('cart-modal');
+            if(show) { renderGroupedCart(); modal.classList.remove('hidden'); } 
+            else { modal.classList.add('hidden'); }
+        }
+
+        function renderGroupedCart() {
+            const container = document.getElementById('cart-cards-container');
+            const emptyMsg = document.getElementById('cart-empty-msg');
+            const grandTotalEl = document.getElementById('cart-grand-total');
+            container.innerHTML = "";
+            let grandTotal = 0;
+
+            if(cartArray.length === 0) { emptyMsg.classList.remove('hidden'); grandTotalEl.innerText = "Rp 0"; return; }
+            else { emptyMsg.classList.add('hidden'); }
+
+            const groupedData = {};
+            cartArray.forEach(item => {
+                if (!groupedData[item.buyer]) groupedData[item.buyer] = [];
+                groupedData[item.buyer].push(item);
+            });
+
+            for (const buyerName in groupedData) {
+                const customerItems = groupedData[buyerName];
+                let customerTotal = 0;
+                const card = document.createElement('div');
+                card.className = "bg-white border rounded-xl p-4 space-y-3";
+                
+                let cardHTML = `<div class="flex justify-between items-center border-b pb-2"><span class="text-sm font-black text-blue-950">👤 CUSTOMER: ${buyerName}</span></div><div class="space-y-2">`;
+                customerItems.forEach(item => {
+                    customerTotal += item.total; grandTotal += item.total;
+                    cardHTML += `
+                        <div class="flex justify-between items-center text-xs bg-gray-50 p-2 rounded-lg">
+                            <div><p class="font-bold">${item.product}</p><p class="text-gray-500">${item.qty} pcs</p></div>
+                            <div class="flex items-center gap-3"><span class="font-extrabold">Rp ${item.total.toLocaleString('id-ID')}</span>
+                            <button onclick="removeFromCart('${item.firebaseId}')" class="text-red-500">❌</button></div>
+                        </div>`;
+                });
+                cardHTML += `</div><div class="flex justify-between items-center pt-2 border-t"><div><p class="text-sm font-black text-emerald-600">Rp ${customerTotal.toLocaleString('id-ID')}</p></div>
+                <button onclick="checkoutSingleCustomer('${buyerName}')" class="px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-lg uppercase">💳 Lanjut Bayar</button></div>`;
+                card.innerHTML = cardHTML; container.appendChild(card);
+            }
+            grandTotalEl.innerText = "Rp " + grandTotal.toLocaleString('id-ID');
+        }
+
+        function removeFromCart(firebaseId) {
+            window.dbRemove(window.dbRef(window.db, `cart/${firebaseId}`));
+        }
+
+        function checkoutSingleCustomer(buyerName) {
+            const customerItems = cartArray.filter(item => item.buyer === buyerName);
+            const choicePayment = prompt("Pilih Metode Pembayaran:\n1. Transfer Bank\n2. Tunai / COD", "1");
+            let paymentMethod = choicePayment === "2" ? "Tunai" : "Transfer";
+
+            const choiceService = prompt("Pilih Layanan:\n1. Delivery (Kirim)\n2. Take Away (Ambil)", "1");
+            let serviceMethod = choiceService === "2" ? "Take Away" : "Delivery";
+            let deliveryAddress = "-";
+
+            if (serviceMethod === "Delivery") {
+                deliveryAddress = prompt("Masukkan Alamat Lengkap Pengiriman:");
+                if (!deliveryAddress || deliveryAddress.trim() === "") return alert("Alamat wajib diisi!");
+            }
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'}) + " WIB";
+
+            customerItems.forEach(item => {
+                // Potong stok produk di Firebase secara langsung
+                const product = productList.find(p => p.firebaseId === item.productFirebaseId);
+                if(product) {
+                    const newStock = Math.max(0, product.stock - item.qty);
+                    window.dbUpdate(window.dbRef(window.db, `products/${item.productFirebaseId}`), { stock: newStock });
+                }
+
+                // Kirim transaksi ke tabel 'transactions' di Firebase
+                const newTransRef = window.dbPush(window.dbRef(window.db, 'transactions'));
+                window.dbSet(newTransRef, {
+                    time: timeString, buyer: item.buyer, product: item.product, qty: item.qty, total: item.total,
+                    method: paymentMethod, service: serviceMethod, address: deliveryAddress, status: "Belum Bayar"
+                });
+
+                // Hapus item dari keranjang belanja cloud
+                removeFromCart(item.firebaseId);
+            });
+
+            alert("Transaksi Sukses Diproses ke Server Cloud!");
+            toggleCartModal(false);
+            switchTab('pembayaran');
+        }
+
+        function renderAdminTransactions() {
+            const body = document.getElementById('admin-transaction-body');
+            const emptyMsg = document.getElementById('trans-empty-msg');
+            body.innerHTML = "";
+
+            if (transactionHistory.length === 0) { emptyMsg.classList.remove('hidden'); return; } 
+            else { emptyMsg.classList.add('hidden'); }
+
+            transactionHistory.forEach(trans => {
+                let statusColor = trans.status === "Selesai" ? "bg-emerald-100 text-emerald-800" : (trans.status === "Sudah Bayar" ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800");
+                const tr = document.createElement('tr');
+                tr.className = "border-b text-xs";
+                tr.innerHTML = `
+                    <td class="py-3 text-gray-400">${trans.time}</td>
+                    <td class="py-3 font-bold">${trans.buyer} <span class="text-[10px] block text-purple-600">🚚 ${trans.service} (${trans.method})</span><span class="text-[10px] text-gray-400 font-normal">${trans.address}</span></td>
+                    <td class="py-3">${trans.product}</td>
+                    <td class="py-3 text-center">${trans.qty} pcs</td>
+                    <td class="py-3 text-right font-bold">Rp ${trans.total.toLocaleString('id-ID')}</td>
+                    <td class="py-3 text-center">
+                        <select onchange="changeStatus('${trans.firebaseId}', this.value)" class="${statusColor} p-1 rounded font-semibold cursor-pointer">
+                            <option value="Belum Bayar" ${trans.status==='Belum Bayar'?'selected':''}>⏳ Belum Bayar</option>
+                            <option value="Sudah Bayar" ${trans.status==='Sudah Bayar'?'selected':''}>💳 Sudah Bayar</option>
+                            <option value="Selesai" ${trans.status==='Selesai'?'selected':''}>✅ Selesai</option>
+                        </select>
+                    </td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        function changeStatus(firebaseId, newStatus) {
+            window.dbUpdate(window.dbRef(window.db, `transactions/${firebaseId}`), { status: newStatus });
+            alert("Status berhasil diperbarui di cloud!");
+        }
+
+        function addProduct(event) {
+            event.preventDefault();
+            const name = document.getElementById('nama-produk').value;
+            let img = document.getElementById('gambar-produk').value;
+            const stock = parseInt(document.getElementById('jumlah-produk').value);
+            const price = parseFloat(document.getElementById('harga-produk').value);
+            if(img.toLowerCase() === 'default' || img.trim() === '') img = 'image_5d73f1.jpg';
+
+            const newProductRef = window.dbPush(window.dbRef(window.db, 'products'));
+            window.dbSet(newProductRef, { id: Date.now(), name, img, stock, price });
+
+            document.getElementById('form-tambah-produk').reset();
+            alert("Produk sukses disimpan ke database cloud!");
+            switchTab('pembeli');
+        }
+
+        function deleteProduct(firebaseId) {
+            if (!isAdminLoggedIn) return alert("Silakan masuk sebagai admin terlebih dahulu!");
+            if (confirm("Hapus produk ini dari database cloud secara permanen?")) {
+                window.dbRemove(window.dbRef(window.db, `products/${firebaseId}`));
+            }
+        }
+
+        function switchTab(role) {
+            const pages = ['page-home', 'page-pembeli', 'page-pembayaran', 'page-admin'];
+            const buttons = ['btn-home', 'btn-pembeli', 'btn-pembayaran', 'btn-admin'];
+
+            if (role === 'admin' && !isAdminLoggedIn) {
+                const user = prompt("Username Admin:"); const pass = prompt("Password Admin:");
+                if (user === "admin" && pass === "admin") { isAdminLoggedIn = true; alert("Login Admin Sukses!"); } 
+                else { alert("Akses ditolak!"); return; }
+            }
+
+            pages.forEach(p => document.getElementById(p).classList.add('hidden'));
+            buttons.forEach(b => document.getElementById(b).className = "flex-1 md:w-full py-3 px-3 rounded-xl text-xs md:text-sm font-bold text-white hover:bg-white/10 text-center");
+
+            document.getElementById(`page-${role}`).classList.remove('hidden');
+            document.getElementById(`btn-${role}`).className = "flex-1 md:w-full py-3 px-3 rounded-xl text-xs md:text-sm font-bold bg-[#38bdf8] text-[#0b1d3a] shadow-md text-center";
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false; alert("Sesi admin berakhir."); switchTab('home');
+        }
+        
+        function filterProducts() {}
+        function sortProducts() {}
+    </script>
+</body>
+</html>
+
